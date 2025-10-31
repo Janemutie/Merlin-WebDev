@@ -37,5 +37,7 @@ git remote add origin repository link -conncts the local git folder to the githu
 git status  - checks the files that are ready to be saved to github
 red:not ready, green:ready
 git add  - add the files to git for tracking
-git commit  -m:"commit messsage"
+git commit  -m :"commit messsage"
+git checkout -b branchname
 git push -u origin branchname  - command thta will psh the work for local gitfolder to the repository on github
+
