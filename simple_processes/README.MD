@@ -38,4 +38,4 @@ git status  - checks the files that are ready to be saved to github
 red:not ready, green:ready
 git add  - add the files to git for tracking
 git commit  -m:"commit messsage"
-git push -u origin master  - command thta will psh the work for local gitfolder to the repository on github
+git push -u origin branchname  - command thta will psh the work for local gitfolder to the repository on github
