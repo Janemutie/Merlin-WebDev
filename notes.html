@@ -1,0 +1,624 @@
+# Smart Glasses MVP - Technical Specification
+
+## 🎯 Core Philosophy
+*Focus on utility, privacy, and battery life*
+- Simple, reliable features over complex, battery-draining ones
+- Privacy-first design
+- 4-6 hours battery life minimum
+- Clear, uncluttered interface
+
+---
+
+## 📱 MVP Features (Version 1.0)
+
+### 1. Real-Time Object Detection & Auto-Labeling
+*What it does:*
+- Continuously detects objects in camera view
+- Displays max 3 labels at once (center-focused)
+- Labels update when scene changes significantly
+
+*Technical Implementation:*
+- Google ML Kit Object Detection (on-device)
+- Processing: 1 FPS (idle) / 2 FPS (active)
+- Confidence threshold: 70%
+- Label position: Near detected object with transparent background
+- Priority: Center screen objects first
+
+*User Controls:*
+- Physical button long-press: Toggle labels on/off
+- Labels only show for objects in center 40% of view
+
+### 2. Voice Q&A System (Push-to-Talk)
+*What it does:*
+- User presses button, asks question about what they see
+- AI analyzes camera view and responds with answer
+- Supports both spoken and text responses
+
+*Technical Implementation:*
+- Activation: Physical button press or "Hey Glasses" wake word
+- Speech-to-Text: Native platform APIs (Google/Apple Speech)
+- Vision AI: GPT-4 Vision API with current camera frame
+- Text-to-Speech: Native platform voices
+- Timeout: 30 seconds of inactivity returns to idle
+
+*User Controls:*
+- Single tap button: Activate voice query
+- Settings: Toggle text/audio output
+
+### 3. Camera Controls
+*What it does:*
+- Easy on/off toggle for camera
+- Visual indicator when camera is active
+- Physical privacy shutter option
+
+*Technical Implementation:*
+- Hardware LED indicator (always on when camera active)
+- Software toggle in UI
+- Camera state persists across app restarts
+
+### 4. Live OCR & Text Extraction
+*What it does:*
+- Reads text from signs, documents, menus, labels
+- Speaks text aloud on command
+- Extracts phone numbers, emails, URLs
+
+*Technical Implementation:*
+- Google ML Kit Text Recognition (on-device)
+- Processing: On-demand (when user activates)
+- Languages: Multi-language support via ML Kit
+- Output: Display text overlay or read aloud via TTS
+
+*User Controls:*
+- Double-tap button: Scan and read text
+- Voice command: "Read this" or "What does this say?"
+
+### 5. Context Profiles
+*What it does:*
+- Pre-configured modes for different situations
+- Each mode adjusts detection frequency, notifications, features
+
+*Profiles:*
+
+NORMAL (Default)
+- Object detection: 1 FPS
+- Voice queries: Enabled
+- Labels: 3 max
+- All features available
+
+FOCUS
+- Object detection: 0.5 FPS
+- Labels: 1 max (center only)
+- Minimal UI, fewer distractions
+
+PRIVACY
+- Camera: OFF
+- All detection: OFF
+- Only audio features work
+- LED indicator clearly shows privacy mode
+
+READING
+- OCR: Always ready
+- Object detection: OFF
+- Optimized for text extraction
+
+
+*User Controls:*
+- Swipe down: Open quick menu
+- Select profile from menu
+- Auto-switches based on activity (optional)
+
+### 6. Basic Gesture Detection (Display Only)
+*What it does:*
+- Detects common hand gestures
+- Displays gesture name as label
+- No automated actions (reduces false positives)
+
+*Supported Gestures:*
+- Thumbs up 👍
+- Thumbs down 👎
+- Peace sign ✌
+- Open palm 🖐
+- Pointing 👉
+- Wave 👋
+
+*Technical Implementation:*
+- Google ML Kit Pose Detection
+- Confidence threshold: 75%
+- Display only (user can see what gestures are detected)
+- Optional: User can manually assign actions in settings
+
+---
+
+## 🔘 Hardware Controls
+
+### Physical Button/Touch Pad
+
+SINGLE TAP: Activate voice query
+DOUBLE TAP: OCR text scan & read
+LONG PRESS: Toggle auto-labeling on/off
+TRIPLE TAP: Emergency privacy mode (everything off)
+SWIPE DOWN: Quick settings menu
+
+
+### Visual Indicators
+
+LED (Camera Status):
+- GREEN: Camera on, detecting
+- RED: Camera off/privacy mode
+- BLINKING: Processing query
+
+Screen Indicators:
+- Microphone icon: Listening for voice
+- Loading spinner: Processing
+- Battery icon: Always visible, top right
+
+
+---
+
+## 🏗 Technical Architecture
+
+### System Components
+
+#### 1. Camera Module
+
+Frame Capture:
+- Resolution: 1280x720 (processing), 1920x1080 (photos)
+- Frame rate: 30 FPS capture, 1-2 FPS ML processing
+- Format: YUV/RGB conversion for ML Kit
+
+Power Management:
+- Idle: 1 FPS processing
+- Active: 2 FPS processing
+- Query: 3 FPS + full resolution capture
+- Sleep: Camera off, 0 FPS
+
+
+#### 2. ML Processing Pipeline
+
+On-Device (ML Kit):
+- Object Detection & Tracking
+- Text Recognition (OCR)
+- Pose Detection (gestures)
+- Face Detection (emotion only, no storage)
+
+Cloud (GPT-4 Vision):
+- Natural language Q&A
+- Complex scene understanding
+- Only used when user asks questions
+
+
+#### 3. Audio System
+
+Input (Speech-to-Text):
+- Wake word detection: "Hey Glasses" (optional)
+- Push-to-talk: Primary method
+- Noise cancellation: Native platform features
+- Timeout: 30 seconds
+
+Output (Text-to-Speech):
+- Native platform voices
+- Adjustable speed and volume
+- Interrupt handling (new query cancels previous)
+
+
+#### 4. Display Overlay System
+
+AR Layer:
+- Transparent background (80% opacity)
+- Anti-aliasing text rendering
+- Dynamic positioning (follows objects)
+- Smooth animations (300ms transitions)
+
+Information Hierarchy:
+1. Safety alerts (red, top)
+2. Active query response (center)
+3. Object labels (near objects, max 3)
+4. Status icons (top corners)
+5. Quick menu (swipe down)
+
+
+#### 5. Data Storage
+
+Local SQLite Database:
+- Settings and preferences
+- Query history (last 10 only)
+- Context profile configurations
+- No face data, no biometric storage
+
+In-Memory Cache:
+- Current frame buffer
+- Detection results (last 2 seconds)
+- OCR results (last scan only)
+
+
+---
+
+## 🔋 Power Management
+
+### Battery Optimization Strategy
+
+#### Adaptive Processing
+
+IDLE STATE (No activity for 30s):
+- Object detection: 0.5 FPS
+- No cloud processing
+- Screen dimmed
+- Estimated battery: 6+ hours
+
+ACTIVE STATE (User interaction detected):
+- Object detection: 2 FPS
+- Voice queries enabled
+- Full brightness
+- Estimated battery: 4-5 hours
+
+QUERY STATE (Processing user request):
+- Full processing: 3 FPS
+- Cloud API active
+- High brightness
+- Duration: 5-10 seconds per query
+
+SLEEP STATE (No movement for 2 minutes):
+- Camera off
+- Only accelerometer active
+- Screen off
+- Wake on button press or movement
+
+
+#### Battery Saver Mode
+
+When battery < 20%:
+- Object detection: 0.5 FPS
+- No cloud queries (on-device only)
+- Reduced label count (1 max)
+- Screen brightness reduced
+- Notification shown to user
+
+
+---
+
+## 🔒 Privacy & Security
+
+### Privacy-First Design Principles
+
+#### 1. No Biometric Storage
+- ❌ No face recognition database
+- ❌ No face embeddings stored
+- ✅ Real-time emotion detection only (not stored)
+- ✅ All face data discarded after processing
+
+#### 2. Visual Indicators
+- Hardware LED always on when camera active
+- Cannot be disabled in software
+- Clear on-screen indicator when recording
+- Privacy mode turns LED red
+
+#### 3. Data Handling
+
+Local Device Only:
+- All ML processing (object detection, OCR, gestures)
+- Settings and preferences
+- Query history (encrypted)
+
+Sent to Cloud:
+- Camera frames (only when user asks questions)
+- Voice transcripts
+- Deleted immediately after processing
+
+Never Stored or Transmitted:
+- Face embeddings
+- Continuous video recording
+- Location data (unless explicitly requested)
+
+
+#### 4. User Controls
+- Easy camera off toggle
+- Physical button for instant privacy mode
+- Clear data option in settings
+- Export/delete query history
+- Geofence privacy zones (auto-disable in bathrooms, bedrooms)
+
+---
+
+## 🎨 User Interface Design
+
+### Main Screen Layout
+
+┌─────────────────────────────────────┐
+│  🔋 85%              📷 [Status]    │ ← Status bar
+│                                     │
+│                                     │
+│         [Object Label 1]            │ ← Auto-labels (max 3)
+│                                     │
+│                [Object Label 2]     │
+│                                     │
+│    [Object Label 3]                 │
+│                                     │
+│                                     │
+│  ┌─────────────────────────────┐   │
+│  │  [Response Text Area]       │   │ ← AI responses
+│  │  "This is a coffee mug..."  │   │
+│  └─────────────────────────────┘   │
+│                                     │
+│            🎤 [Listening]           │ ← Voice indicator
+└─────────────────────────────────────┘
+
+
+### Quick Settings Menu (Swipe Down)
+
+┌─────────────────────────────────────┐
+│  Quick Settings                 ✕   │
+│                                     │
+│  Profile: [Normal] ▼                │
+│                                     │
+│  📷 Camera:        [ON]  ⚫         │
+│  🏷 Labels:         [ON]  ⚫         │
+│  🎤 Voice:          [ON]  ⚫         │
+│  📝 OCR:            [ON]  ⚫         │
+│                                     │
+│  🔋 Battery: 85% (4.5 hrs left)     │
+│                                     │
+│  [Full Settings]  [Privacy Mode]    │
+└─────────────────────────────────────┘
+
+
+### Settings Screen
+
+┌─────────────────────────────────────┐
+│  ← Settings                         │
+│                                     │
+│  DISPLAY                            │
+│  ├─ Max Labels: [3] ▼              │
+│  ├─ Label Size: [Medium] ▼         │
+│  └─ Brightness: [━━━━━━━━──] 80%   │
+│                                     │
+│  VOICE & AUDIO                      │
+│  ├─ Wake Word: [ON] ⚫             │
+│  ├─ TTS Voice: [Default] ▼         │
+│  ├─ TTS Speed: [━━━━━──────] 1.0x  │
+│  └─ Output Mode: [Text + Audio] ▼  │
+│                                     │
+│  DETECTION                          │
+│  ├─ Object Detection: [ON] ⚫      │
+│  ├─ Gesture Detection: [ON] ⚫     │
+│  └─ OCR: [ON] ⚫                   │
+│                                     │
+│  PRIVACY                            │
+│  ├─ Privacy Zones                   │
+│  ├─ Clear History                   │
+│  └─ Export Data                     │
+│                                     │
+│  POWER                              │
+│  ├─ Battery Saver: [Auto] ▼        │
+│  └─ Sleep Timeout: [2 min] ▼       │
+└─────────────────────────────────────┘
+
+
+---
+
+## ⚠ Error Handling & Edge Cases
+
+### Camera & Hardware
+
+Camera Initialization Failure:
+→ Show error: "Camera not available. Check permissions."
+→ Provide "Open Settings" button
+→ Allow retry
+
+Camera Disconnected:
+→ Show "Reconnecting..." indicator
+→ Attempt reconnection every 2 seconds
+→ Max 5 attempts, then show error
+
+Low Light:
+→ Show hint: "Low light may affect accuracy"
+→ Continue operating with reduced confidence
+→ No special action required
+
+
+### Network & API
+
+No Internet Connection:
+→ Disable cloud features (Q&A)
+→ Keep on-device features working
+→ Show notification: "Offline - voice Q&A unavailable"
+
+API Timeout/Error:
+→ Show error: "Unable to process. Try again."
+→ Don't retry automatically
+→ User can repeat question
+
+Rate Limit Exceeded:
+→ Show error: "Too many requests. Wait a moment."
+→ Disable voice queries for 60 seconds
+
+
+### Speech Recognition
+
+No Microphone Permission:
+→ Show error: "Microphone access required for voice features"
+→ Disable voice indicator
+→ Touch controls still work
+
+Poor Audio Quality:
+→ Show "Didn't catch that. Please repeat."
+→ Extend listening timeout by 10 seconds
+→ Allow manual retry
+
+Background Noise:
+→ Native STT handles this
+→ If confidence < 60%, ask to repeat
+
+
+### Memory & Performance
+
+Low Memory Warning:
+→ Clear query history cache
+→ Reduce label count to 2
+→ Clear cached detection results
+
+Device Overheating:
+→ Reduce processing to 0.5 FPS
+→ Show notification: "Reduced performance (device hot)"
+→ Return to normal when temperature drops
+
+App Backgrounded:
+→ Pause all processing
+→ Stop camera
+→ Save battery
+→ Resume seamlessly when app returns
+
+
+---
+
+## 📊 Performance Targets
+
+### Latency Requirements
+
+Object Detection: < 500ms per frame
+Voice Query Response: < 3 seconds
+OCR Scan: < 1 second
+UI Interactions: < 100ms
+
+
+### Accuracy Targets
+
+Object Detection: > 80% accuracy
+OCR: > 95% accuracy for clear text
+Speech Recognition: > 90% accuracy in normal conditions
+Gesture Detection: > 85% accuracy
+
+
+### Battery Life Goals
+
+Idle Mode: 6+ hours
+Normal Use: 4-5 hours
+Heavy Use (frequent queries): 3-4 hours
+
+
+---
+
+## 🚀 Development Roadmap
+
+### Phase 1: Core MVP (Weeks 1-4)
+- [ ] Basic camera feed with AR overlay
+- [ ] Object detection with 3 labels max
+- [ ] Push-to-talk voice queries
+- [ ] Basic UI with status indicators
+- [ ] Settings screen
+
+### Phase 2: Enhanced Features (Weeks 5-8)
+- [ ] OCR and text extraction
+- [ ] Context profiles
+- [ ] Gesture detection (display only)
+- [ ] Quick settings menu
+- [ ] Battery optimization
+
+### Phase 3: Polish & Testing (Weeks 9-12)
+- [ ] Error handling and edge cases
+- [ ] Performance optimization
+- [ ] User testing and feedback
+- [ ] Bug fixes
+- [ ] Documentation
+
+### Phase 4: Hardware Integration (Weeks 13-16)
+- [ ] Physical button integration
+- [ ] LED indicators
+- [ ] Battery management
+- [ ] Form factor optimization
+
+---
+
+## 🔧 Technology Stack
+
+### Mobile App (Flutter)
+
+Framework: Flutter 3.x
+Language: Dart
+
+Key Packages:
+- camera: Camera integration
+- google_ml_kit: On-device ML
+- speech_to_text: Voice input
+- flutter_tts: Voice output
+- http: API calls
+- sqflite: Local database
+- provider: State management
+
+
+### AI Services
+
+On-Device:
+- Google ML Kit (Object Detection, OCR, Pose Detection)
+
+Cloud:
+- OpenAI GPT-4 Vision API (Q&A)
+
+
+### Hardware Requirements
+
+Camera: 1080p minimum, 60fps capable
+Microphone: Noise-cancelling
+Display: Transparent OLED, 720p minimum
+Battery: 1000mAh minimum
+Storage: 4GB minimum
+RAM: 2GB minimum
+Processor: Snapdragon 845 equivalent or better
+
+
+---
+
+## 📝 Testing Checklist
+
+### Functional Testing
+- [ ] Camera initializes correctly
+- [ ] Object labels appear and update
+- [ ] Voice queries work end-to-end
+- [ ] OCR reads text accurately
+- [ ] Context profiles switch correctly
+- [ ] Settings save and persist
+- [ ] Button controls respond properly
+
+### Performance Testing
+- [ ] Battery lasts 4+ hours normal use
+- [ ] No frame drops or stuttering
+- [ ] Response time < 3 seconds for queries
+- [ ] Memory usage stays under 500MB
+
+### Privacy Testing
+- [ ] LED indicator always on with camera
+- [ ] No face data stored
+- [ ] Privacy mode disables all features
+- [ ] Data cleared properly
+
+### Edge Case Testing
+- [ ] Works in low light
+- [ ] Handles no internet gracefully
+- [ ] Recovers from camera failure
+- [ ] No crashes on permission denial
+- [ ] Works with different languages
+
+---
+
+## 🎯 Success Metrics
+
+### User Satisfaction
+- 80%+ find object detection useful
+- 70%+ use voice queries regularly
+- 90%+ trust privacy controls
+- <5% uninstall rate in first month
+
+### Technical Performance
+- 99.5% uptime
+- <1% crash rate
+- 4+ hour average battery life
+- <3 second average query response
+
+### Engagement
+- 10+ interactions per day average
+- 50%+ use multiple features
+- 70%+ use daily after first week
+
+---
+
+This MVP focuses on delivering core value while maintaining privacy, battery life, and usability. 
+Features are intentionally limited to what's most useful and reliable.
